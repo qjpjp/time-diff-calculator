@@ -1,0 +1,17 @@
+{
+  "name": "time-diff-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'Static PWA - no build needed'",
+    "cap:add:android": "npx cap add android",
+    "cap:copy": "npx cap copy",
+    "cap:sync": "npx cap sync",
+    "build:apk": "cd android && export ANDROID_HOME=\"$INIT_CWD/android-sdk\" && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.4.0",
+    "@capacitor/cli": "^8.4.0",
+    "@capacitor/core": "^8.4.0"
+  }
+}

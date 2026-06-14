@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.capacitor/
+android/
+android-sdk/
+gradle.zip
+*.apk
+.DS_Store
+thumbs.db

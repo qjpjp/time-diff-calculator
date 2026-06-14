@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4299e1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="时间差值">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>时间差值计算器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100dvh; background: #f0f4f8;
+  }
+  .card {
+    background: white; border-radius: 24px; padding: 32px 24px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.1); width: 100%; max-width: 400px;
+    margin: 16px;
+  }
+  h1 { font-size: 22px; color: #1a202c; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .desc { font-size: 14px; color: #718096; margin-bottom: 28px; }
+
+  .row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .row label { font-size: 14px; font-weight: 600; color: #4a5568; width: 44px; flex-shrink: 0; }
+  .row input[type="time"] {
+    flex: 1; padding: 14px 12px; font-size: 22px;
+    border: 2px solid #e2e8f0; border-radius: 12px; outline: none;
+    transition: border-color .2s; font-family: inherit;
+    background: #f7fafc; min-height: 52px;
+  }
+  .row input[type="time"]:focus { border-color: #4299e1; background: #fff; }
+  .row .sep { font-size: 18px; color: #a0aec0; font-weight: 500; width: 24px; text-align: center; flex-shrink: 0; }
+
+  .checkbox-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+    font-size: 14px; color: #4a5568; padding: 4px 0;
+  }
+  .checkbox-row input[type="checkbox"] {
+    width: 20px; height: 20px; accent-color: #4299e1; flex-shrink: 0;
+  }
+
+  button {
+    width: 100%; padding: 14px; font-size: 17px; font-weight: 600;
+    background: #4299e1; color: white; border: none; border-radius: 12px;
+    cursor: pointer; transition: background .15s; touch-action: manipulation;
+  }
+  button:active { background: #2b6cb0; transform: scale(.97); }
+
+  .result { display: none; margin-top: 24px; padding: 20px; border-radius: 16px; text-align: center; }
+  .result.show { display: block; }
+  .result.normal { background: #ebf8ff; border: 1px solid #bee3f8; }
+  .result.error { background: #fff5f5; border: 1px solid #feb2b2; }
+  .result .label { font-size: 13px; color: #718096; margin-bottom: 2px; }
+  .result .value { font-size: 48px; font-weight: 700; color: #2b6cb0; line-height: 1.1; }
+  .result .sub { font-size: 16px; color: #4a5568; margin-top: 2px; }
+  .result .hours-minutes { font-size: 18px; color: #4a5568; margin-top: 6px; font-weight: 500; }
+  .result.error .value { color: #c53030; font-size: 20px; }
+  .result.error .sub { font-size: 13px; }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a202c; }
+    .card { background: #2d3748; }
+    h1, .row label { color: #e2e8f0; }
+    .desc { color: #a0aec0; }
+    .row input[type="time"] { background: #1a202c; border-color: #4a5568; color: #e2e8f0; }
+    .row input[type="time"]:focus { border-color: #63b3ed; background: #1a202c; }
+    .row .sep { color: #718096; }
+    .checkbox-row { color: #cbd5e0; }
+    .result.normal { background: #2a4365; border-color: #2b6cb0; }
+    .result .value { color: #63b3ed; }
+    .result .sub, .result .hours-minutes { color: #bee3f8; }
+    .result.error { background: #3d1f1f; border-color: #9b2c2c; }
+    .result.error .value { color: #fc8181; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>⏱️ 时间差值</h1>
+  <p class="desc">计算两个时间的间隔分钟数</p>
+
+  <div class="row">
+    <label>开始</label>
+    <input type="time" id="startTime" value="08:00">
+    <span class="sep">→</span>
+  </div>
+  <div class="row">
+    <label>结束</label>
+    <input type="time" id="endTime" value="17:30">
+    <span class="sep">⌛</span>
+  </div>
+
+  <div class="checkbox-row">
+    <input type="checkbox" id="crossMidnight">
+    <label for="crossMidnight">跨午夜（结束<开始视为次日）</label>
+  </div>
+
+  <button id="calcBtn">计算差值</button>
+
+  <div class="result" id="result">
+    <div class="label">相差</div>
+    <div class="value" id="minutesDisplay">0</div>
+    <div class="sub">分钟</div>
+    <div class="hours-minutes" id="hoursDisplay"></div>
+  </div>
+</div>
+
+<script>
+function calcDiff() {
+  const start = document.getElementById('startTime').value;
+  const end = document.getElementById('endTime').value;
+  const cross = document.getElementById('crossMidnight').checked;
+  const result = document.getElementById('result');
+  const minDisp = document.getElementById('minutesDisplay');
+  const hrDisp = document.getElementById('hoursDisplay');
+
+  if (!start || !end) {
+    result.className = 'result error show';
+    minDisp.textContent = '请输入完整时间';
+    hrDisp.textContent = '';
+    return;
+  }
+
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  const startMin = sh * 60 + sm;
+  let endMin = eh * 60 + em;
+
+  if (cross && endMin <= startMin) endMin += 1440;
+
+  const diff = endMin - startMin;
+
+  if (diff < 0) {
+    result.className = 'result error show';
+    minDisp.textContent = '结束时间早于开始时间';
+    hrDisp.textContent = cross ? '' : '💡 勾选"跨午夜"可处理次日场景';
+    return;
+  }
+
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+
+  result.className = 'result normal show';
+  minDisp.textContent = diff;
+  hrDisp.textContent = `即 ${h} 小时 ${m} 分钟`;
+}
+
+document.getElementById('calcBtn').addEventListener('click', calcDiff);
+
+// 回车触发计算
+document.addEventListener('keydown', e => { if (e.key === 'Enter') calcDiff(); });
+
+// 输入变化时自动计算
+document.getElementById('startTime').addEventListener('change', calcDiff);
+document.getElementById('endTime').addEventListener('change', calcDiff);
+document.getElementById('crossMidnight').addEventListener('change', calcDiff);
+
+// 页面加载时自动计算
+calcDiff();
+
+// 注册 Service Worker (PWA 离线支持)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
