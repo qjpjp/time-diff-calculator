@@ -83,7 +83,7 @@
 <body>
 <div class="card">
   <h1>⏱️ 时间差值</h1>
-  <p class="desc">计算两个时间的间隔分钟数</p>
+  <p class="desc">计算两个时间的间隔</p>
 
   <div class="row">
     <label>开始</label>
@@ -106,7 +106,7 @@
   <div class="result" id="result">
     <div class="label">相差</div>
     <div class="value" id="minutesDisplay">0</div>
-    <div class="sub">分钟</div>
+    <div class="sub" id="unitLabel">分钟</div>
     <div class="hours-minutes" id="hoursDisplay"></div>
   </div>
 </div>
@@ -145,10 +145,12 @@ function calcDiff() {
 
   const h = Math.floor(diff / 60);
   const m = diff % 60;
+  const s = diff * 60;
 
   result.className = 'result normal show';
   minDisp.textContent = diff;
-  hrDisp.textContent = `即 ${h} 小时 ${m} 分钟`;
+  document.getElementById('unitLabel').textContent = '分钟';
+  hrDisp.innerHTML = `即 ${h} 小时 ${m} 分钟（<strong>${s} 秒</strong>）`;
 }
 
 document.getElementById('calcBtn').addEventListener('click', calcDiff);
